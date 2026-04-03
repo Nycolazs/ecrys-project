@@ -21,6 +21,11 @@ pyside6_binaries = collect_dynamic_libs("PySide6")
 cairosvg_datas = collect_data_files("cairosvg")
 cairosvg_hiddenimports = collect_submodules("cairosvg")
 pillow_datas = collect_data_files("PIL")
+staged_playwright_browsers = (
+    [(str(PLAYWRIGHT_BROWSER_DIR), "playwright_browsers")]
+    if PLAYWRIGHT_BROWSER_DIR.exists()
+    else []
+)
 
 a = Analysis(
     [str(ROOT / "main.py")],
@@ -36,6 +41,7 @@ a = Analysis(
         *pyside6_datas,
         *cairosvg_datas,
         *pillow_datas,
+        *staged_playwright_browsers,
     ],
     hiddenimports=[
         # PySide6
@@ -60,7 +66,6 @@ a = Analysis(
         "PIL.PngImagePlugin",
         "PIL.JpegImagePlugin",
         "numpy",
-        "numpy.core._methods",
         "numpy.lib.format",
         # Playwright
         "playwright",
@@ -86,9 +91,6 @@ a = Analysis(
     cipher=block_cipher,
     noarchive=False,
 )
-
-if PLAYWRIGHT_BROWSER_DIR.exists():
-    a.datas += [(str(PLAYWRIGHT_BROWSER_DIR), "playwright_browsers")]
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
