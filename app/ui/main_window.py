@@ -131,6 +131,9 @@ class MainWindow(QMainWindow):
 
         self._project_root = project_root
         self._workflow = WorkflowService(project_root)
+        self._pdf_export_available = self._workflow.pdf_export_available()
+        self._pdf_backend_name = self._workflow.pdf_backend_name()
+        self._pdf_unavailable_message = self._workflow.pdf_unavailable_message()
         self._analysis: TemplateAnalysisResult | None = None
         self._fields: tuple[EditableField, ...] = ()
 
@@ -254,10 +257,17 @@ class MainWindow(QMainWindow):
         btn_output = self._build_button("Escolher saída", "secondary")
         btn_generate_docx = self._build_button("Gerar DOCX", "secondary")
         btn_generate_pdf = self._build_button("Gerar DOCX + PDF", "primary")
+        self._btn_generate_pdf = btn_generate_pdf
 
         btn_output.clicked.connect(self._choose_output_dir)
         btn_generate_docx.clicked.connect(lambda: self._generate(export_pdf=False))
         btn_generate_pdf.clicked.connect(lambda: self._generate(export_pdf=True))
+        if self._pdf_export_available and self._pdf_backend_name:
+            btn_generate_pdf.setToolTip(f"PDF gerado localmente via {self._pdf_backend_name}.")
+        else:
+            btn_generate_pdf.setToolTip(
+                "PDF indisponível nesta máquina. O botão continuará gerando o DOCX normalmente."
+            )
 
         self._dark_mode_btn = self._build_button(
             self._dark_mode_button_label(), "secondary"
@@ -627,6 +637,14 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Indisponível", "Os dados do modelo ainda não foram carregados.")
             return
 
+        if export_pdf and not self._pdf_export_available:
+            QMessageBox.information(
+                self,
+                "PDF indisponível",
+                self._pdf_unavailable_message() + "\n\nO DOCX será gerado normalmente.",
+            )
+            export_pdf = False
+
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         output_docx = self._output_dir / f"ecrys_project_{timestamp}.docx"
 
@@ -656,12 +674,21 @@ class MainWindow(QMainWindow):
         QMessageBox.information(self, "Concluído", message)
 
     def _schedule_live_preview(self) -> None:
+        if not self._can_render_live_preview():
+            self._preview_timer.stop()
+            self._preview_spinner.stop()
+            self._show_preview_unavailable_state()
+            return
         self._preview_spinner.start()
         self._set_preview_feedback("Gerando uma nova prévia com as alterações atuais...", "loading", "Atualizando")
         self._preview_timer.start()
 
     def _update_live_preview(self) -> None:
         if not self._analysis or not self._field_editor:
+            return
+        if not self._can_render_live_preview():
+            self._preview_spinner.stop()
+            self._show_preview_unavailable_state()
             return
 
         if self._preview_busy:
@@ -704,6 +731,21 @@ class MainWindow(QMainWindow):
         self._preview_worker = worker
         self._preview_thread = thread
         thread.start()
+
+    def _can_render_live_preview(self) -> bool:
+        return self._pdf_document is not None and self._pdf_view is not None and self._pdf_export_available
+
+    def _show_preview_unavailable_state(self) -> None:
+        if self._pdf_document is None or self._pdf_view is None:
+            message = "Prévia embutida indisponível porque o módulo QtPdf não está disponível nesta build."
+        else:
+            message = self._pdf_unavailable_message()
+        if self._pdf_view is not None:
+            self._pdf_view.setVisible(False)
+        if hasattr(self, "_preview_placeholder") and self._preview_placeholder is not None:
+            self._preview_placeholder.setText(message)
+            self._preview_placeholder.setVisible(True)
+        self._set_preview_feedback(message, "warning", "Prévia indisponível")
 
     def _on_preview_done(self, result: object, scroll_state: object) -> None:
         from app.models.entities import GenerationResult

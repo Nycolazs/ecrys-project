@@ -1,0 +1,9 @@
+Ecry's Project - Windows
+
+1. Execute EcrysProject.exe.
+2. O usuario final NAO precisa ter Python instalado.
+3. O DOCX funciona localmente sem LibreOffice.
+4. A pre-visualizacao em PDF, a contagem real de paginas e a atualizacao automatica do indice dependem de um conversor PDF local:
+   - LibreOffice, ou
+   - Microsoft Word com suporte docx2pdf, se essa integracao estiver habilitada.
+5. O recurso Weatherspark depende de internet. Nesta build o Chromium do Playwright vai junto no pacote.

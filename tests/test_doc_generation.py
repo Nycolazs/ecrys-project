@@ -183,6 +183,30 @@ def test_generation_updates_page_count_text_and_sets_black_color(
     assert all(run.font.color.rgb == RGBColor(0x00, 0x00, 0x00) for run in colored_runs if "folhas" in run.text or "14" in run.text)
 
 
+def test_generation_still_outputs_docx_when_pdf_backend_is_unavailable(
+    tmp_path: Path,
+    sample_template_path: Path,
+    monkeypatch,
+) -> None:
+    root, analysis, fields, generator = _prepare(tmp_path, sample_template_path)
+
+    monkeypatch.setattr(generator._pdf_exporter, "is_available", lambda: False)
+    monkeypatch.setattr(generator._pdf_exporter, "available_backend", lambda: None)
+
+    request = GenerationRequest(
+        template_path=analysis.template_path,
+        output_docx_path=root / "output" / "docx_only.docx",
+        field_values={field.field_id: field.value for field in fields},
+        linked_groups={},
+        export_pdf=True,
+    )
+    result = generator.generate(analysis, fields, request)
+
+    assert result.docx_path.exists()
+    assert result.pdf_path is None
+    assert any("Conversão local para PDF indisponível" in warning for warning in result.warnings)
+
+
 def test_generation_hides_dps_paragraph_by_default(
     tmp_path: Path,
     sample_template_path: Path,

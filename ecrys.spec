@@ -4,19 +4,38 @@
 import sys
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
+
 block_cipher = None
 
 ROOT = Path(SPECPATH)
+PLAYWRIGHT_BROWSER_DIR = ROOT / ".playwright-browsers"
+
+playwright_datas = collect_data_files(
+    "playwright",
+    excludes=["**/.local-browsers/**", "**/ms-playwright/**"],
+)
+playwright_hiddenimports = collect_submodules("playwright")
+pyside6_datas = collect_data_files("PySide6")
+pyside6_binaries = collect_dynamic_libs("PySide6")
+cairosvg_datas = collect_data_files("cairosvg")
+cairosvg_hiddenimports = collect_submodules("cairosvg")
+pillow_datas = collect_data_files("PIL")
 
 a = Analysis(
     [str(ROOT / "main.py")],
     pathex=[str(ROOT)],
-    binaries=[],
+    binaries=[*pyside6_binaries],
     datas=[
         # Template padrão (copiado para a pasta do exe na 1ª execução)
         (str(ROOT / "editado.docx"), "."),
+        (str(ROOT / "assets" / "LEIA-ME-Windows.txt"), "."),
         # Código da app (para hot-reload de config em dev; no frozen é ignorado)
         (str(ROOT / "app"), "app"),
+        *playwright_datas,
+        *pyside6_datas,
+        *cairosvg_datas,
+        *pillow_datas,
     ],
     hiddenimports=[
         # PySide6
@@ -43,15 +62,19 @@ a = Analysis(
         "numpy",
         "numpy.core._methods",
         "numpy.lib.format",
-        # Playwright (opcional — browser instalado separadamente)
+        # Playwright
         "playwright",
         "playwright.sync_api",
         # cairosvg (opcional — SVG upload)
         "cairosvg",
+        *playwright_hiddenimports,
+        *cairosvg_hiddenimports,
     ],
     hookspath=[],
     hooksconfig={},
-    runtime_hooks=[],
+    runtime_hooks=[
+        str(ROOT / "scripts" / "runtime_hook_playwright.py"),
+    ],
     excludes=[
         "tkinter",
         "matplotlib",
@@ -63,6 +86,9 @@ a = Analysis(
     cipher=block_cipher,
     noarchive=False,
 )
+
+if PLAYWRIGHT_BROWSER_DIR.exists():
+    a.datas += [(str(PLAYWRIGHT_BROWSER_DIR), "playwright_browsers")]
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 

@@ -10,6 +10,27 @@ LOGGER = logging.getLogger("ecrys_project.pdf_exporter")
 
 
 class PdfExporter:
+    def available_backend(self) -> str | None:
+        libreoffice = self._find_libreoffice_binary()
+        if libreoffice:
+            return "LibreOffice"
+
+        allow_word_backend = os.environ.get("ECRYS_ALLOW_WORD_PDF", "0") == "1"
+        if allow_word_backend:
+            return "Word"
+
+        return None
+
+    def is_available(self) -> bool:
+        return self.available_backend() is not None
+
+    def unavailable_message(self) -> str:
+        return (
+            "Conversão local para PDF indisponível. O aplicativo continua gerando DOCX, "
+            "mas a prévia em PDF, a contagem real de páginas e a atualização automática "
+            "do índice exigem LibreOffice ou Microsoft Word com suporte docx2pdf."
+        )
+
     def export(self, docx_path: Path, output_pdf_path: Path) -> tuple[bool, str | None]:
         output_pdf_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -51,7 +72,7 @@ class PdfExporter:
 
         return (
             False,
-            "Pré-visualização PDF indisponível. Instale o LibreOffice para converter DOCX em PDF localmente.",
+            self.unavailable_message(),
         )
 
     def _find_libreoffice_binary(self) -> str | None:

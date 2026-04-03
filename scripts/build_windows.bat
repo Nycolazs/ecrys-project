@@ -34,16 +34,25 @@ echo [OK] Ambiente virtual ativado
 echo [..] Instalando dependencias ...
 pip install --upgrade pip --quiet
 pip install -r "%~dp0..\requirements.txt" --quiet
-pip install pyinstaller playwright numpy --quiet
+pip install pyinstaller pyinstaller-hooks-contrib playwright numpy --quiet
 if errorlevel 1 ( echo [ERRO] Falha ao instalar dependencias & pause & exit /b 1 )
 echo [OK] Dependencias instaladas
 
 :: ── Instala browser do Playwright ───────────────────────────
 echo [..] Instalando Chromium para o Playwright ...
-playwright install chromium
+set PLAYWRIGHT_BROWSERS_PATH=0
+python -m playwright install chromium
 if errorlevel 1 (
     echo [AVISO] Nao foi possivel instalar o Chromium automaticamente.
     echo         Execute manualmente: playwright install chromium
+)
+
+:: ── Copia browsers do Playwright para staging do PyInstaller ──
+echo [..] Preparando Chromium do Playwright para empacotamento ...
+python "%~dp0stage_playwright_browsers.py"
+if errorlevel 1 (
+    echo [ERRO] Falha ao preparar o Chromium do Playwright
+    pause & exit /b 1
 )
 
 :: ── Build com PyInstaller ───────────────────────────────────
@@ -70,8 +79,10 @@ echo.
 echo  Para distribuir: compacte a pasta EcrysProject em um ZIP.
 echo  O usuario final NAO precisa de Python instalado.
 echo.
-echo  IMPORTANTE: Para usar o botao "Carregar do Weatherspark"
-echo  o usuario precisa ter o LibreOffice instalado para PDF.
+echo  IMPORTANTE:
+echo  - O DOCX funciona sem Python e sem LibreOffice.
+echo  - A previa em PDF e a exportacao PDF continuam dependendo de um
+echo    conversor local, como LibreOffice.
 echo ============================================================
 echo.
 

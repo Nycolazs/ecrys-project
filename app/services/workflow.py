@@ -42,3 +42,12 @@ class WorkflowService:
         request: GenerationRequest,
     ) -> GenerationResult:
         return self.doc_generator.generate(analysis=analysis, fields=fields, request=request)
+
+    def pdf_export_available(self) -> bool:
+        return self.doc_generator.pdf_export_available()
+
+    def pdf_backend_name(self) -> str | None:
+        return self.doc_generator.pdf_backend_name()
+
+    def pdf_unavailable_message(self) -> str:
+        return self.doc_generator.pdf_unavailable_message()

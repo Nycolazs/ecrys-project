@@ -147,17 +147,31 @@ Coverage includes:
 
 ## Packaging (PyInstaller)
 
+### Windows standalone
+
+Use the repository script:
+
+```bat
+scripts\build_windows.bat
+```
+
+Or use GitHub Actions:
+
+- run the `Build Windows` workflow manually, or
+- push a tag like `v1.0.0`
+
+The Windows ZIP is standalone:
+
+- the end user does not need Python installed
+- the bundled app includes the template and the Playwright Chromium runtime
+- DOCX generation works without LibreOffice
+- PDF preview/export, real page counting and automatic index page updates still require a local PDF converter such as LibreOffice
+
 ### Generic
 
 ```bash
-pip install pyinstaller
-pyinstaller --clean --noconfirm build/ecrys_project.spec
-```
-
-### Windows
-
-```powershell
-pyinstaller --clean --noconfirm --windowed --name "ecrys-project" --add-data "editado.docx;." main.py
+pip install pyinstaller pyinstaller-hooks-contrib
+pyinstaller --clean --noconfirm ecrys.spec
 ```
 
 ### macOS / Linux

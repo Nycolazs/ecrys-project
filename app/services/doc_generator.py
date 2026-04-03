@@ -66,6 +66,15 @@ class DocGenerator:
         self._pdf_exporter = pdf_exporter
         self._measurement_block_manager = MeasurementBlockManager()
 
+    def pdf_export_available(self) -> bool:
+        return self._pdf_exporter.is_available()
+
+    def pdf_backend_name(self) -> str | None:
+        return self._pdf_exporter.available_backend()
+
+    def pdf_unavailable_message(self) -> str:
+        return self._pdf_exporter.unavailable_message()
+
     def generate(
         self,
         analysis: TemplateAnalysisResult,
@@ -160,10 +169,11 @@ class DocGenerator:
             self._apply_cloned_block_values(doc, cloned_blocks, request.measurement_entry_final_values)
 
         warnings: list[str] = []
+        pdf_export_available = self.pdf_export_available()
         dps_enabled = bool(request.switch_values.get("dps_text", False))
 
         needs_page_count_literal = self._document_contains_page_count_literal(doc)
-        if page_count_fields or needs_page_count_literal:
+        if (page_count_fields or needs_page_count_literal) and pdf_export_available:
             doc.save(copied_path)
             page_count_source = copied_path
             temp_dir = None
@@ -183,6 +193,8 @@ class DocGenerator:
 
             if temp_dir is not None:
                 temp_dir.cleanup()
+        elif page_count_fields or needs_page_count_literal:
+            warnings.append(self.pdf_unavailable_message())
 
         logo_replaced = False
         if request.replacement_logo_path:
@@ -300,23 +312,32 @@ class DocGenerator:
         self._apply_photo_records_gallery(doc, request.photo_records)
 
         self._apply_dps_conclusion(doc, enabled=dps_enabled)
-        toc_warning = self._update_measurements_toc(doc, copied_path, request.measurement_count)
-        if toc_warning:
-            warnings.append(toc_warning)
-        toc_pages_warning = self._update_index_page_numbers(doc, copied_path)
-        if toc_pages_warning:
-            warnings.append(toc_pages_warning)
+        if pdf_export_available:
+            toc_warning = self._update_measurements_toc(doc, copied_path, request.measurement_count)
+            if toc_warning:
+                warnings.append(toc_warning)
+            toc_pages_warning = self._update_index_page_numbers(doc, copied_path)
+            if toc_pages_warning:
+                warnings.append(toc_pages_warning)
+        else:
+            toc_entries = self._collect_index_entries(doc)
+            if request.measurement_count > 0 or toc_entries:
+                warnings.append(self.pdf_unavailable_message())
         self._force_black_for_numbered_paragraphs(doc)
         doc.save(copied_path)
 
         output_pdf: Path | None = None
-        if request.export_pdf:
+        if request.export_pdf and pdf_export_available:
             pdf_path = copied_path.with_suffix(".pdf")
             ok, warning = self._pdf_exporter.export(copied_path, pdf_path)
             if ok:
                 output_pdf = pdf_path
             elif warning:
                 warnings.append(warning)
+        elif request.export_pdf:
+            warnings.append(self.pdf_unavailable_message())
+
+        warnings = list(dict.fromkeys(warnings))
 
         LOGGER.info(
             "Generated output document at %s with %s fields and %s occurrences replaced",
