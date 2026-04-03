@@ -1,0 +1,61 @@
+name: Build Windows
+
+on:
+  push:
+    tags:
+      - "v*"          # dispara ao criar uma tag ex: v1.0.0
+  workflow_dispatch:  # disparo manual pelo GitHub UI
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller numpy playwright
+
+      - name: Install Playwright Chromium
+        run: playwright install chromium
+
+      - name: Build with PyInstaller
+        run: |
+          pyinstaller ecrys.spec --distpath dist --workpath build_work --noconfirm
+
+      - name: Copy template to dist
+        run: |
+          if (Test-Path "editado.docx") {
+            Copy-Item "editado.docx" "dist\EcrysProject\" -Force
+          }
+
+      - name: Zip build output
+        run: |
+          $version = "${{ github.ref_name }}"
+          if (-not $version) { $version = "dev" }
+          Compress-Archive -Path "dist\EcrysProject\*" `
+                           -DestinationPath "EcrysProject-Windows-$version.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EcrysProject-Windows
+          path: EcrysProject-Windows-*.zip
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: EcrysProject-Windows-*.zip
+          generate_release_notes: true
