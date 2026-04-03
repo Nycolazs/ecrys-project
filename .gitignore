@@ -8,3 +8,4 @@ dist/
 build/*
 !build/ecrys_project.spec
 output/
+path/to/venv/
