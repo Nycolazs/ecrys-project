@@ -78,7 +78,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[
-        str(ROOT / "scripts" / "runtime_hook_playwright.py"),
+        str(ROOT / "scripts" / "hooks" / "runtime_hook_playwright.py"),
     ],
     excludes=[
         "tkinter",

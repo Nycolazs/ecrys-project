@@ -1,14 +1,29 @@
-.DS_Store
-.venv/
-.venv311/
+# Python
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 .pytest_cache/
-dist/
-build_work/
+.ruff_cache/
+*.egg-info/
+
+# Virtual environments
+.venv/
+.venv311/
 venv_build/
+path/
+
+# Build artifacts
+dist/
+build/
+build_work/
+
+# Playwright
 .playwright-browsers/
-build/*
-!build/ecrys_project.spec
+
+# App output
 output/
-path/to/venv/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -15,9 +15,16 @@ def _bundle_root() -> Path:
 if getattr(sys, "frozen", False):
     bundle_root = _bundle_root()
     candidates = (
+        # Windows / Linux: browsers empacotados junto com o executável
         bundle_root / "playwright_browsers",
         bundle_root / "playwright" / "driver" / "package" / ".local-browsers",
         bundle_root / "playwright" / "driver" / "package" / "ms-playwright",
+        # macOS: instalação via `playwright install chromium` no sistema
+        Path.home() / "Library" / "Caches" / "ms-playwright",
+        # Linux / WSL
+        Path.home() / ".cache" / "ms-playwright",
+        # Windows fallback
+        Path.home() / "AppData" / "Local" / "ms-playwright",
     )
     for candidate in candidates:
         if candidate.exists():

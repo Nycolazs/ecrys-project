@@ -6,8 +6,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QFileSystemWatcher, QObject, QRectF, QSettings, QThread, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QCloseEvent, QCursor, QPainter, QPalette, QPen
+from PySide6.QtCore import QFileSystemWatcher, QObject, QSettings, QThread, Qt, QTimer
+from PySide6.QtGui import QCloseEvent, QCursor, QPalette
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -32,95 +32,12 @@ except Exception:  # pragma: no cover
     QPdfView = None  # type: ignore[assignment]
 
 from app.config import PROJECT_DISPLAY_NAME
-import app.editable_fields_config as editable_fields_config
+import app.config.ui_fields as editable_fields_config
 from app.models.entities import EditableField, GenerationRequest, TemplateAnalysisResult
 from app.services.workflow import WorkflowService
 from app.ui.field_editor import FieldEditorWidget
-
-
-class _SpinnerWidget(QWidget):
-    def __init__(self, size: int = 18, parent=None) -> None:
-        super().__init__(parent)
-        self._angle = 0
-        self._size = size
-        self.setFixedSize(size, size)
-        self._timer = QTimer(self)
-        self._timer.setInterval(25)
-        self._timer.timeout.connect(self._tick)
-        self.hide()
-
-    def start(self) -> None:
-        self._angle = 0
-        self.show()
-        self._timer.start()
-
-    def stop(self) -> None:
-        self._timer.stop()
-        self.hide()
-
-    def _tick(self) -> None:
-        self._angle = (self._angle + 14) % 360
-        self.update()
-
-    def paintEvent(self, event) -> None:  # type: ignore[override]
-        _ = event
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        margin = 2.0
-        rect = QRectF(margin, margin, self._size - 2 * margin, self._size - 2 * margin)
-
-        # faint track
-        track_pen = QPen(QColor("#f1d28a"), 2.5)
-        track_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        painter.setPen(track_pen)
-        painter.drawEllipse(rect)
-
-        # spinning arc
-        arc_pen = QPen(QColor("#8a5b00"), 2.5)
-        arc_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        painter.setPen(arc_pen)
-        start = int(-self._angle * 16)
-        span = int(270 * 16)
-        painter.drawArc(rect, start, span)
-
-
-class _PreviewWorker(QObject):
-    finished = Signal(object, object)  # (GenerationResult, scroll_ratio: float | None)
-    failed = Signal(str)
-
-    def __init__(self, workflow, analysis, fields, request, scroll_ratio):
-        super().__init__()
-        self._workflow = workflow
-        self._analysis = analysis
-        self._fields = fields
-        self._request = request
-        self._scroll_ratio = scroll_ratio
-
-    def run(self) -> None:
-        try:
-            result = self._workflow.generate(self._analysis, self._fields, self._request)
-            self.finished.emit(result, self._scroll_ratio)
-        except Exception as exc:
-            self.failed.emit(str(exc))
-
-
-class _WeathersparkWorker(QObject):
-    finished = Signal(object)   # Path
-    failed = Signal(str)
-
-    def __init__(self, month: int, day: int, output_dir: Path) -> None:
-        super().__init__()
-        self._month = month
-        self._day = day
-        self._output_dir = output_dir
-
-    def run(self) -> None:
-        try:
-            from app.services.weatherspark_chart import download_temperature_chart
-            path = download_temperature_chart(self._month, self._day, self._output_dir)
-            self.finished.emit(path)
-        except Exception as exc:
-            self.failed.emit(str(exc))
+from app.ui.widgets import SpinnerWidget
+from app.ui.workers import PreviewWorker, WeathersparkWorker
 
 
 class MainWindow(QMainWindow):
@@ -148,7 +65,7 @@ class MainWindow(QMainWindow):
 
         self._field_editor: FieldEditorWidget | None = None
         self._ws_thread: QThread | None = None
-        self._ws_worker: _WeathersparkWorker | None = None
+        self._ws_worker: WeathersparkWorker | None = None
         self._ws_jobs: dict[QObject, tuple[str, int, str]] = {}
         self._ws_threads_active: set[QThread] = set()
         self._live_preview_dir = self._output_dir / ".preview"
@@ -158,7 +75,7 @@ class MainWindow(QMainWindow):
         self._preview_pending = False
         self._last_preview_error: str | None = None
         self._preview_thread: QThread | None = None
-        self._preview_worker: _PreviewWorker | None = None
+        self._preview_worker: PreviewWorker | None = None
 
         self._build_ui()
         self._build_preview_timer()
@@ -216,7 +133,7 @@ class MainWindow(QMainWindow):
         self._set_widget_state(self.config_chip, "state", "ready")
         self.config_chip.setVisible(False)
 
-        config_path = self._project_root / "app" / "editable_fields_config.py"
+        config_path = self._project_root / "app" / "config" / "ui_fields.py"
         self.config_path_label = QLabel(
             f"Arquivo de configuração: {config_path.relative_to(self._project_root)}"
         )
@@ -309,7 +226,7 @@ class MainWindow(QMainWindow):
 
         left_subtitle = QLabel(
             "Você pode criar textos, uploads, switches e listas repetíveis em "
-            "app/editable_fields_config.py."
+            "app/config/ui_fields.py."
         )
         left_subtitle.setProperty("role", "muted")
         left_subtitle.setWordWrap(True)
@@ -335,7 +252,7 @@ class MainWindow(QMainWindow):
         preview_title.setObjectName("panelTitle")
         preview_header_row.addWidget(preview_title, 1)
 
-        self._preview_spinner = _SpinnerWidget(18, self)
+        self._preview_spinner = SpinnerWidget(18, self)
         preview_header_row.addWidget(self._preview_spinner, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
         self.preview_header_chip = QLabel("Aguardando")
@@ -399,7 +316,7 @@ class MainWindow(QMainWindow):
         self._config_reload_timer.timeout.connect(self._reload_editable_fields_config)
 
         self._config_watcher = QFileSystemWatcher(self)
-        config_path = str(self._project_root / "app" / "editable_fields_config.py")
+        config_path = str(self._project_root / "app" / "config" / "ui_fields.py")
         self._config_watcher.addPath(config_path)
         self._config_watcher.fileChanged.connect(self._on_config_file_changed)
         self._set_config_feedback("Config ativa", "ready")
@@ -532,7 +449,7 @@ class MainWindow(QMainWindow):
                 )
 
         output_dir = self._project_root / "output" / "weatherspark"
-        worker = _WeathersparkWorker(month, day, output_dir)
+        worker = WeathersparkWorker(month, day, output_dir)
         thread = QThread(self)
         worker.moveToThread(thread)
         thread.started.connect(worker.run)
@@ -715,7 +632,7 @@ class MainWindow(QMainWindow):
 
         request = self._build_request(output_docx=self._live_preview_docx, export_pdf=True)
 
-        worker = _PreviewWorker(self._workflow, self._analysis, self._fields, request, scroll_state)
+        worker = PreviewWorker(self._workflow, self._analysis, self._fields, request, scroll_state)
         thread = QThread(self)
         worker.moveToThread(thread)
 
@@ -826,7 +743,7 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(60, lambda: self._restore_preview_scroll_with_retry(scroll_state, attempts - 1))
 
     def _find_field_for_target(self, target: dict) -> EditableField | None:
-        from app.editable_fields_config import normalized, target_values
+        from app.config.ui_fields import normalized, target_values
         kind = str(target.get("kind", ""))
         values = target_values(target)
         for field in self._fields:
@@ -849,7 +766,7 @@ class MainWindow(QMainWindow):
         *,
         occurrence_index: int = 0,
     ) -> tuple[EditableField, str] | None:
-        from app.editable_fields_config import normalized, target_values
+        from app.config.ui_fields import normalized, target_values
         from app.models.entities import ParagraphLocation
 
         def location_sort_key(location: ParagraphLocation) -> tuple:
@@ -1153,10 +1070,10 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._set_config_feedback("Config inválida", "error")
             self._set_preview_feedback(f"Erro no arquivo de configuração: {exc}", "error", "Config inválida")
-            self._append_log(f"ERRO | Configuração inválida em editable_fields_config.py: {exc}")
+            self._append_log(f"ERRO | Configuração inválida em app/config/ui_fields.py: {exc}")
             return
 
-        config_path = str(self._project_root / "app" / "editable_fields_config.py")
+        config_path = str(self._project_root / "app" / "config" / "ui_fields.py")
         watched = set(self._config_watcher.files())
         if config_path not in watched:
             self._config_watcher.addPath(config_path)

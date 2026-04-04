@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import app.editable_fields_config as editable_cfg
+import app.config.ui_fields as editable_cfg
 from app.models.entities import EditableField, EditableOccurrence, ParagraphLocation
 
 

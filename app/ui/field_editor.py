@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
     QDateEdit,
 )
 
-import app.editable_fields_config as editable_cfg
+import app.config.ui_fields as editable_cfg
 from app.models.entities import EditableField
 
 
@@ -286,7 +286,7 @@ class FieldEditorWidget(QWidget):
         title.setWordWrap(True)
 
         hint = QLabel(
-            "Abra app/editable_fields_config.py e adicione itens em EDITABLE_ITEMS com "
+            "Abra app/config/ui_fields.py e adicione itens em EDITABLE_ITEMS com "
             "text_field(...), image_field(...), switch_field(...) ou repeatable_group(...)."
         )
         hint.setProperty("role", "muted")

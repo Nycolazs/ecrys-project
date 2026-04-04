@@ -8,7 +8,7 @@ from pathlib import Path
 
 from docx import Document
 
-from app.field_customization import (
+from app.config.field_overrides import (
     FIELD_ORDER_PRIORITY,
     LOCATION_LABEL_OVERRIDES,
     LOCATION_ORDER_OVERRIDES,

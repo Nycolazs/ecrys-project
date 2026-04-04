@@ -15,7 +15,7 @@ def _bundle_root() -> Path:
     """Diretório onde o PyInstaller extrai os arquivos empacotados (somente leitura)."""
     if _is_frozen():
         return Path(sys._MEIPASS)  # type: ignore[attr-defined]
-    return Path(__file__).resolve().parent.parent
+    return Path(__file__).resolve().parent.parent.parent
 
 
 def project_root() -> Path:
@@ -24,7 +24,7 @@ def project_root() -> Path:
     """
     if _is_frozen():
         return Path(sys.executable).resolve().parent
-    return Path(__file__).resolve().parent.parent
+    return Path(__file__).resolve().parent.parent.parent
 
 
 def default_template_path() -> Path:
