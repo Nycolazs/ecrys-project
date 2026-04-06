@@ -93,11 +93,18 @@ class FieldEditorWidget(QWidget):
     imageClearRequested = Signal(str)
     weathersparkChartRequested = Signal(str, str, int, str)  # date_text, group_id, entry_index, image_field_id
 
-    def __init__(self, fields: tuple[EditableField, ...], parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        fields: tuple[EditableField, ...],
+        parent: QWidget | None = None,
+        *,
+        weatherspark_enabled: bool = True,
+    ) -> None:
         super().__init__(parent)
         self.setObjectName("fieldEditorCanvas")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._fields = fields
+        self._weatherspark_enabled = weatherspark_enabled
         self._line_edits: dict[str, QLineEdit] = {}
         self._text_edits: dict[str, QTextEdit] = {}
         self._switches: dict[str, QCheckBox] = {}
@@ -722,7 +729,7 @@ class FieldEditorWidget(QWidget):
             buttons_row.addWidget(pick_btn)
             buttons_row.addWidget(clear_btn)
 
-            if has_weatherspark:
+            if has_weatherspark and self._weatherspark_enabled:
                 ws_btn = QPushButton("Carregar do Weatherspark")
                 ws_btn.setProperty("kind", "secondary")
                 ws_btn.setMinimumHeight(36)

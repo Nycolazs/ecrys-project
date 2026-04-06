@@ -4,7 +4,7 @@ import copy
 import logging
 import re
 
-LOGGER = logging.getLogger("ecrys_project.measurement_block_manager")
+LOGGER = logging.getLogger("engelinc_documentos.measurement_block_manager")
 
 _W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 

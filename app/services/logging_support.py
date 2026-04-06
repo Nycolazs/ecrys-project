@@ -5,7 +5,7 @@ from typing import Callable
 
 
 def configure_logging(level: int = logging.INFO) -> logging.Logger:
-    logger = logging.getLogger("ecrys_project")
+    logger = logging.getLogger("engelinc_documentos")
     logger.setLevel(level)
     if not logger.handlers:
         stream_handler = logging.StreamHandler()

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 echo "============================================================"
-echo " Ecry's Project — Build macOS Standalone"
+echo " Engelinc - Documentos — Build macOS Standalone"
 echo "============================================================"
 echo
 
@@ -60,13 +60,13 @@ python3 "$SCRIPT_DIR/stage_playwright_browsers.py"
 
 # ── Build com PyInstaller ────────────────────────────────────────
 echo "[..] Gerando build com PyInstaller ..."
-pyinstaller "$ROOT/ecrys-macos.spec" \
+pyinstaller "$ROOT/engelinc-macos.spec" \
     --distpath "$DIST_DIR" \
     --workpath "$ROOT/build_work" \
     --noconfirm
 
 # ── Copia o template para dentro do .app ────────────────────────
-APP_DIR="$DIST_DIR/EcrysProject.app"
+APP_DIR="$DIST_DIR/Engelinc - Documentos.app"
 APP_CONTENTS="$APP_DIR/Contents/MacOS"
 
 if [ -f "$ROOT/editado.docx" ] && [ -d "$APP_CONTENTS" ]; then
@@ -81,7 +81,7 @@ echo " Build concluído!"
 echo " Pasta de saída: $DIST_DIR"
 echo
 echo " Para distribuir: compacte com"
-echo "   cd dist && zip -r EcrysProject-macOS.zip EcrysProject.app"
+echo "   cd dist && zip -r 'Engelinc-Documentos-macOS.zip' 'Engelinc - Documentos.app'"
 echo
 echo " IMPORTANTE:"
 echo " - O DOCX funciona sem Python instalado."

@@ -1,4 +1,4 @@
-"""Ecry's Project desktop application package."""
+"""Engelinc - Documentos desktop application package."""
 
 from app.__version__ import __version__
 

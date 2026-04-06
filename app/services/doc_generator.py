@@ -25,7 +25,7 @@ from app.services.measurement_block_manager import MeasurementBlockManager
 from app.services.pdf_exporter import PdfExporter
 from app.services.template_repository import TemplateRepository
 
-LOGGER = logging.getLogger("ecrys_project.doc_generator")
+LOGGER = logging.getLogger("engelinc_documentos.doc_generator")
 LEGACY_COMPANY_NAME = "LA PLACE CONDOMINIUM"
 LEGACY_COMPANY_ADDRESS_UPPER = "RUA BENTO ALBUQUERQUE, S/N, PAPICU, FORTALEZA/CE"
 LEGACY_COMPANY_ADDRESS_INLINE = "Rua Bento Albuquerque, 2300, Papicu, Fortaleza/CE"
@@ -178,7 +178,7 @@ class DocGenerator:
             page_count_source = copied_path
             temp_dir = None
             if not dps_enabled:
-                temp_dir = tempfile.TemporaryDirectory(prefix="ecrys_dps_pagecount_")
+                temp_dir = tempfile.TemporaryDirectory(prefix="engelinc_documentos_dps_pagecount_")
                 page_count_source = Path(temp_dir.name) / copied_path.name
                 shutil.copy2(copied_path, page_count_source)
                 temp_doc = Document(page_count_source)
@@ -558,7 +558,7 @@ class DocGenerator:
         return target
 
     def _calculate_doc_page_count(self, docx_path: Path) -> tuple[int | None, str | None]:
-        with tempfile.TemporaryDirectory(prefix="ecrys_pagecount_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="engelinc_documentos_pagecount_") as tmp:
             temp_pdf = Path(tmp) / "page_count_probe.pdf"
             ok, warning = self._pdf_exporter.export(docx_path, temp_pdf)
             if not ok or not temp_pdf.exists():
@@ -690,7 +690,7 @@ class DocGenerator:
         docx_path: Path,
         titles: list[str],
     ) -> tuple[list[int | None], str | None]:
-        with tempfile.TemporaryDirectory(prefix="ecrys_toc_pages_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="engelinc_documentos_toc_pages_") as tmp:
             temp_docx = Path(tmp) / docx_path.name
             temp_pdf = Path(tmp) / "toc_probe.pdf"
             doc.save(temp_docx)
@@ -733,7 +733,7 @@ class DocGenerator:
         if not toc_entries:
             return None
 
-        with tempfile.TemporaryDirectory(prefix="ecrys_toc_all_pages_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="engelinc_documentos_toc_all_pages_") as tmp:
             temp_docx = Path(tmp) / docx_path.name
             temp_pdf = Path(tmp) / "toc_all_probe.pdf"
             doc.save(temp_docx)

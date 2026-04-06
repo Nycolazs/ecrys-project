@@ -17,7 +17,7 @@ from app.config.field_overrides import (
 from app.models.entities import EditableField
 from app.services.location_resolver import resolve_paragraph
 
-LOGGER = logging.getLogger("ecrys_project.field_mapper")
+LOGGER = logging.getLogger("engelinc_documentos.field_mapper")
 
 _CATEGORY_RULES: tuple[tuple[str, str], ...] = (
     (r"(condom[ií]nio|cliente|empresa|respons[aá]vel|nome)", "identification"),

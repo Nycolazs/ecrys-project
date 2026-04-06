@@ -1,9 +1,8 @@
-Ecry's Project - Windows
+Engelinc - Documentos - Windows
 
-1. Execute EcrysProject.exe.
+1. Execute EngelincDocumentos.exe.
 2. O usuario final NAO precisa ter Python instalado.
 3. O DOCX funciona localmente sem LibreOffice.
-4. A pre-visualizacao em PDF, a contagem real de paginas e a atualizacao automatica do indice dependem de um conversor PDF local:
-   - LibreOffice, ou
-   - Microsoft Word com suporte docx2pdf, se essa integracao estiver habilitada.
-5. O recurso Weatherspark depende de internet. Nesta build o Chromium do Playwright vai junto no pacote.
+4. A build leve prioriza geracao de DOCX e nao exige LibreOffice.
+5. Se o recurso de PDF nao aparecer, esta build foi empacotada sem conversor local para ficar menor.
+6. O recurso WeatherSpark so aparece quando a build for gerada com suporte ao Chromium do Playwright.

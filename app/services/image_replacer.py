@@ -12,7 +12,7 @@ from PIL import ImageOps
 
 from app.models.entities import LogoTarget
 
-LOGGER = logging.getLogger("ecrys_project.image_replacer")
+LOGGER = logging.getLogger("engelinc_documentos.image_replacer")
 
 
 class ImageReplacer:

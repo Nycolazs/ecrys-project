@@ -21,7 +21,7 @@ format:
 # ── Build ─────────────────────────────────────────────────────────────────��────
 
 build:
-	pyinstaller ecrys.spec --distpath dist --workpath build_work --noconfirm
+	pyinstaller engelinc.spec --distpath dist --workpath build_work --noconfirm
 
 build-macos:
 	bash scripts/build_macos.sh

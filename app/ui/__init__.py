@@ -1,1 +1,1 @@
-"""UI package for Ecry's Project."""
+"""UI package for Engelinc - Documentos."""

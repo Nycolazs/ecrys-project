@@ -3,11 +3,13 @@ from __future__ import annotations
 import base64
 import io
 import logging
+import os
+import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-LOGGER = logging.getLogger("ecrys_project.weatherspark_chart")
+LOGGER = logging.getLogger("engelinc_documentos.weatherspark_chart")
 
 LOCATION_ID = 31123
 
@@ -22,6 +24,34 @@ MONTH_NAMES_URL = {
     5: "maio", 6: "junho", 7: "julho", 8: "agosto",
     9: "setembro", 10: "outubro", 11: "novembro", 12: "dezembro",
 }
+
+
+def is_weatherspark_available() -> bool:
+    if os.environ.get("ENGELINC_DISABLE_WEATHERSPARK", "0") == "1":
+        return False
+
+    try:
+        from playwright.sync_api import sync_playwright as _sync_playwright  # noqa: F401
+    except Exception:
+        return False
+
+    return any(_candidate.exists() for _candidate in _browser_candidates())
+
+
+def _browser_candidates() -> tuple[Path, ...]:
+    bundle_root = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+    env_browser_path = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "").strip()
+    candidates = [
+        bundle_root / "playwright_browsers",
+        bundle_root / "playwright" / "driver" / "package" / ".local-browsers",
+        bundle_root / "playwright" / "driver" / "package" / "ms-playwright",
+        Path.home() / "AppData" / "Local" / "ms-playwright",
+        Path.home() / "Library" / "Caches" / "ms-playwright",
+        Path.home() / ".cache" / "ms-playwright",
+    ]
+    if env_browser_path:
+        candidates.insert(0, Path(env_browser_path))
+    return tuple(candidates)
 
 
 def _build_url(month: int, day: int) -> str:

@@ -8,7 +8,7 @@ from collections import defaultdict
 
 from app.models.entities import EditableField, EditableOccurrence, TemplateAnalysisResult
 
-LOGGER = logging.getLogger("ecrys_project.field_extractor")
+LOGGER = logging.getLogger("engelinc_documentos.field_extractor")
 
 
 class FieldExtractor:

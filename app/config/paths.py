@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-PROJECT_DISPLAY_NAME = "Ecry's Project"
+PROJECT_DISPLAY_NAME = "Engelinc - Documentos"
 DEFAULT_TEMPLATE_NAME = "editado.docx"
 
 

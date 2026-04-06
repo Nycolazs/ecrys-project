@@ -13,7 +13,7 @@ from docx.text.run import Run
 from app.models.entities import BodyImageTarget, EditableOccurrence, LogoTarget, TemplateAnalysisResult
 from app.services.docx_iterators import iter_story_paragraphs
 
-LOGGER = logging.getLogger("ecrys_project.template_analyzer")
+LOGGER = logging.getLogger("engelinc_documentos.template_analyzer")
 
 
 def normalize_fragment_text(value: str) -> str:

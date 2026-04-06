@@ -35,7 +35,9 @@ from app.config import PROJECT_DISPLAY_NAME
 import app.config.ui_fields as editable_fields_config
 from app.models.entities import EditableField, GenerationRequest, TemplateAnalysisResult
 from app.services.workflow import WorkflowService
+from app.services.weatherspark_chart import is_weatherspark_available
 from app.ui.field_editor import FieldEditorWidget
+from app.ui.icons import app_icon, brand_pixmap
 from app.ui.widgets import SpinnerWidget
 from app.ui.workers import PreviewWorker, WeathersparkWorker
 
@@ -43,6 +45,7 @@ from app.ui.workers import PreviewWorker, WeathersparkWorker
 class MainWindow(QMainWindow):
     def __init__(self, project_root: Path) -> None:
         super().__init__()
+        self.setWindowIcon(app_icon(project_root))
         self.setWindowTitle(f"{PROJECT_DISPLAY_NAME} - DOCX Studio")
         self.resize(1380, 900)
 
@@ -51,6 +54,7 @@ class MainWindow(QMainWindow):
         self._pdf_export_available = self._workflow.pdf_export_available()
         self._pdf_backend_name = self._workflow.pdf_backend_name()
         self._pdf_unavailable_message = self._workflow.pdf_unavailable_message()
+        self._weatherspark_available = is_weatherspark_available()
         self._analysis: TemplateAnalysisResult | None = None
         self._fields: tuple[EditableField, ...] = ()
 
@@ -60,7 +64,7 @@ class MainWindow(QMainWindow):
         self._restore_default_logo = False
         self._output_dir = project_root / "output"
 
-        self._settings = QSettings("Ecrys", "DocxStudio")
+        self._settings = QSettings("Engelinc", "Documentos")
         self._dark_mode = self._resolve_initial_theme()
 
         self._field_editor: FieldEditorWidget | None = None
@@ -95,30 +99,48 @@ class MainWindow(QMainWindow):
         hero_card = QFrame()
         hero_card.setProperty("surface", "hero")
         hero_layout = QVBoxLayout(hero_card)
-        hero_layout.setContentsMargins(18, 16, 18, 16)
-        hero_layout.setSpacing(12)
+        hero_layout.setContentsMargins(20, 18, 20, 18)
+        hero_layout.setSpacing(14)
 
-        hero_header_row = QHBoxLayout()
-        hero_header_row.setSpacing(14)
+        hero_top_row = QHBoxLayout()
+        hero_top_row.setSpacing(14)
+
+        hero_logo_shell = QFrame()
+        hero_logo_shell.setObjectName("heroLogoShell")
+        hero_logo_layout = QVBoxLayout(hero_logo_shell)
+        hero_logo_layout.setContentsMargins(10, 10, 10, 10)
+
+        hero_logo = QLabel()
+        hero_logo.setObjectName("heroLogo")
+        hero_logo.setFixedSize(78, 78)
+        hero_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo_pixmap = brand_pixmap(self._project_root)
+        if not logo_pixmap.isNull():
+            hero_logo.setPixmap(
+                logo_pixmap.scaled(
+                    62,
+                    62,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
+        hero_logo_layout.addWidget(hero_logo)
+        hero_top_row.addWidget(hero_logo_shell, 0, Qt.AlignmentFlag.AlignTop)
 
         hero_text = QVBoxLayout()
         hero_text.setSpacing(4)
 
-        hero_title = QLabel(f"{PROJECT_DISPLAY_NAME} • DOCX Studio")
+        hero_kicker = QLabel("DOCX Studio")
+        hero_kicker.setObjectName("heroKicker")
+
+        hero_title = QLabel(PROJECT_DISPLAY_NAME)
         hero_title.setObjectName("heroTitle")
 
         hero_subtitle = QLabel(
-            "Edite campos, troque imagens e acompanhe a prévia em tempo real."
+            "Fluxo profissional para editar campos, trocar imagens e acompanhar a prévia do documento em tempo real."
         )
-        hero_subtitle.setProperty("role", "muted")
+        hero_subtitle.setObjectName("heroSubtitle")
         hero_subtitle.setWordWrap(True)
-
-        hero_text.addWidget(hero_title)
-        hero_text.addWidget(hero_subtitle)
-        hero_header_row.addLayout(hero_text, 1)
-
-        hero_side = QVBoxLayout()
-        hero_side.setSpacing(6)
 
         self.fields_chip = QLabel("0 campos")
         self.fields_chip.setProperty("role", "chip")
@@ -128,6 +150,11 @@ class MainWindow(QMainWindow):
         self.occurrences_chip.setProperty("role", "chip")
         self.occurrences_chip.setVisible(False)
 
+        hero_text.addWidget(hero_kicker)
+        hero_text.addWidget(hero_title)
+        hero_text.addWidget(hero_subtitle)
+        hero_top_row.addLayout(hero_text, 1)
+
         self.config_chip = QLabel("Config ativa")
         self.config_chip.setProperty("role", "statusChip")
         self._set_widget_state(self.config_chip, "state", "ready")
@@ -135,41 +162,40 @@ class MainWindow(QMainWindow):
 
         config_path = self._project_root / "app" / "config" / "ui_fields.py"
         self.config_path_label = QLabel(
-            f"Arquivo de configuração: {config_path.relative_to(self._project_root)}"
+            f"Configuração carregada de {config_path.relative_to(self._project_root)}"
         )
         self.config_path_label.setProperty("role", "muted")
         self.config_path_label.setWordWrap(True)
         self.config_path_label.setVisible(False)
 
-        hero_side.addStretch(1)
-        hero_header_row.addLayout(hero_side, 1)
-        hero_layout.addLayout(hero_header_row)
+        hero_layout.addLayout(hero_top_row)
 
-        toolbar_row = QHBoxLayout()
-        toolbar_row.setSpacing(12)
-
-        summary_row = QHBoxLayout()
-        summary_row.setSpacing(10)
+        hero_bottom_row = QHBoxLayout()
+        hero_bottom_row.setSpacing(12)
 
         output_card = QFrame()
-        output_card.setProperty("surface", "subtle")
-        output_layout = QVBoxLayout(output_card)
-        output_layout.setContentsMargins(12, 10, 12, 10)
-        output_layout.setSpacing(2)
-        output_title = QLabel("Pasta de saída")
+        output_card.setProperty("surface", "heroSummary")
+        output_layout = QHBoxLayout(output_card)
+        output_layout.setContentsMargins(14, 12, 14, 12)
+        output_layout.setSpacing(12)
+
+        output_title = QLabel("Saída")
         output_title.setProperty("role", "eyebrow")
+
         self.output_label = QLabel(str(self._output_dir))
         self.output_label.setObjectName("cardValue")
         self.output_label.setWordWrap(True)
-        output_layout.addWidget(output_title)
-        output_layout.addWidget(self.output_label)
+
+        output_text = QVBoxLayout()
+        output_text.setSpacing(2)
+        output_text.addWidget(output_title)
+        output_text.addWidget(self.output_label)
+        output_layout.addLayout(output_text, 1)
 
         self.chart_label = QLabel("Nenhum gráfico selecionado")
         self.chart_label.setObjectName("cardValue")
         self.chart_label.setWordWrap(True)
         self.chart_label.setVisible(False)
-
-        summary_row.addWidget(output_card, 1)
 
         btn_output = self._build_button("Escolher saída", "secondary")
         btn_generate_docx = self._build_button("Gerar DOCX", "secondary")
@@ -182,27 +208,26 @@ class MainWindow(QMainWindow):
         if self._pdf_export_available and self._pdf_backend_name:
             btn_generate_pdf.setToolTip(f"PDF gerado localmente via {self._pdf_backend_name}.")
         else:
-            btn_generate_pdf.setToolTip(
-                "PDF indisponível nesta máquina. O botão continuará gerando o DOCX normalmente."
-            )
+            btn_generate_pdf.setVisible(False)
 
         self._dark_mode_btn = self._build_button(
             self._dark_mode_button_label(), "secondary"
         )
         self._dark_mode_btn.clicked.connect(self._toggle_dark_mode)
 
-        actions_row = QHBoxLayout()
+        actions_panel = QFrame()
+        actions_panel.setProperty("surface", "heroActions")
+        actions_row = QHBoxLayout(actions_panel)
+        actions_row.setContentsMargins(10, 10, 10, 10)
         actions_row.setSpacing(8)
-
         actions_row.addWidget(btn_output)
         actions_row.addWidget(self._dark_mode_btn)
-        actions_row.addStretch(1)
         actions_row.addWidget(btn_generate_docx)
         actions_row.addWidget(btn_generate_pdf)
 
-        toolbar_row.addLayout(summary_row, 1)
-        toolbar_row.addLayout(actions_row)
-        hero_layout.addLayout(toolbar_row)
+        hero_bottom_row.addWidget(output_card, 1)
+        hero_bottom_row.addWidget(actions_panel, 0, Qt.AlignmentFlag.AlignRight)
+        hero_layout.addLayout(hero_bottom_row)
         root.addWidget(hero_card)
 
         self.template_label = QLabel("Carregando modelo...")
@@ -322,7 +347,7 @@ class MainWindow(QMainWindow):
         self._set_config_feedback("Config ativa", "ready")
 
     def _append_log(self, text: str) -> None:
-        logging.getLogger("ecrys_project.ui").info(text)
+        logging.getLogger("engelinc_documentos.ui").info(text)
 
     def _load_template(self) -> None:
         try:
@@ -343,7 +368,7 @@ class MainWindow(QMainWindow):
         )
         self._refresh_field_chips()
 
-        self._field_editor = FieldEditorWidget(fields)
+        self._field_editor = FieldEditorWidget(fields, weatherspark_enabled=self._weatherspark_available)
         self.fields_scroll.setWidget(self._field_editor)
         self._field_editor.fieldsChanged.connect(self._schedule_live_preview)
         self._field_editor.imagePickRequested.connect(self._on_image_pick_requested)
@@ -563,7 +588,7 @@ class MainWindow(QMainWindow):
             export_pdf = False
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        output_docx = self._output_dir / f"ecrys_project_{timestamp}.docx"
+        output_docx = self._output_dir / f"engelinc_documentos_{timestamp}.docx"
 
         request = self._build_request(output_docx=output_docx, export_pdf=export_pdf)
 
@@ -1079,11 +1104,15 @@ class MainWindow(QMainWindow):
             self._config_watcher.addPath(config_path)
 
         if self._analysis is not None:
-            self._field_editor = FieldEditorWidget(self._fields)
+            self._field_editor = FieldEditorWidget(
+                self._fields,
+                weatherspark_enabled=self._weatherspark_available,
+            )
             self.fields_scroll.setWidget(self._field_editor)
             self._field_editor.fieldsChanged.connect(self._schedule_live_preview)
             self._field_editor.imagePickRequested.connect(self._on_image_pick_requested)
             self._field_editor.imageClearRequested.connect(self._on_image_clear_requested)
+            self._field_editor.weathersparkChartRequested.connect(self._on_weatherspark_chart_requested)
             self._sync_image_captions()
             self._schedule_live_preview()
             self._append_log("INFO | Configuração de campos recarregada automaticamente")
@@ -1117,7 +1146,7 @@ class MainWindow(QMainWindow):
         button = QPushButton(text)
         button.setProperty("kind", kind)
         button.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
-        button.setMinimumHeight(36)
+        button.setMinimumHeight(40)
         return button
 
     # ── Dark mode ─────────────────────────────────────────────────────────
@@ -1164,12 +1193,32 @@ class MainWindow(QMainWindow):
         QFrame[surface="hero"] {
             background: qlineargradient(
                 x1: 0, y1: 0, x2: 1, y2: 1,
-                stop: 0 #f7fbff,
-                stop: 0.55 #edf4fb,
-                stop: 1 #e4eef8
+                stop: 0 #f8fbff,
+                stop: 0.42 #eef5fd,
+                stop: 1 #e0eaf5
             );
-            border: 1px solid #cfdae6;
-            border-radius: 22px;
+            border: 1px solid #ccd9e6;
+            border-radius: 26px;
+        }
+        QFrame#heroLogoShell {
+            background: #ffffff;
+            border: 1px solid #d5e1ec;
+            border-radius: 28px;
+        }
+        QFrame[surface="heroSummary"] {
+            background: rgba(255, 255, 255, 0.76);
+            border: 1px solid #d2ddea;
+            border-radius: 20px;
+        }
+        QFrame[surface="heroActions"] {
+            background: rgba(248, 251, 255, 0.74);
+            border: 1px solid #d0dbe8;
+            border-radius: 20px;
+        }
+        QFrame[surface="heroUtility"] {
+            background: rgba(246, 250, 255, 0.88);
+            border: 1px solid #d3deea;
+            border-radius: 18px;
         }
         QFrame[surface="card"] {
             background: #ffffff;
@@ -1198,9 +1247,24 @@ class MainWindow(QMainWindow):
         }
         QLabel#heroTitle {
             background: transparent;
-            color: #10253c;
-            font-size: 24px;
-            font-weight: 700;
+            color: #0f2339;
+            font-size: 28px;
+            font-weight: 800;
+        }
+        QLabel#heroKicker {
+            background: transparent;
+            color: #5c7897;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        QLabel#heroSubtitle {
+            background: transparent;
+            color: #5f7287;
+            font-size: 13px;
+        }
+        QLabel#heroLogo {
+            background: transparent;
+            border: none;
         }
         QLabel#sectionTitle {
             background: transparent;
@@ -1216,9 +1280,9 @@ class MainWindow(QMainWindow):
         }
         QLabel#cardTitle {
             background: transparent;
-            color: #1c3756;
+            color: #1a3452;
             font-size: 16px;
-            font-weight: 700;
+            font-weight: 800;
         }
         QLabel#panelTitle {
             background: transparent;
@@ -1229,7 +1293,7 @@ class MainWindow(QMainWindow):
         QLabel#cardValue {
             background: transparent;
             color: #10253c;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
         }
         QLabel[role="eyebrow"] {
@@ -1243,12 +1307,12 @@ class MainWindow(QMainWindow):
             color: #66778a;
         }
         QLabel[role="chip"] {
-            background: #f3f7fb;
-            border: 1px solid #d5e1ec;
-            border-radius: 12px;
-            color: #27405b;
-            font-weight: 600;
-            padding: 6px 10px;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1px solid #d4dfeb;
+            border-radius: 13px;
+            color: #26405c;
+            font-weight: 700;
+            padding: 6px 11px;
         }
         QLabel[role="statusChip"] {
             border-radius: 12px;
@@ -1283,11 +1347,11 @@ class MainWindow(QMainWindow):
         QPushButton {
             background: #ffffff;
             border: 1px solid #c9d6e3;
-            border-radius: 13px;
+            border-radius: 14px;
             color: #14304d;
             font-size: 12px;
-            font-weight: 600;
-            padding: 8px 14px;
+            font-weight: 700;
+            padding: 9px 16px;
         }
         QPushButton:hover {
             background: #f3f7fb;
@@ -1424,12 +1488,32 @@ class MainWindow(QMainWindow):
         QFrame[surface="hero"] {
             background: qlineargradient(
                 x1: 0, y1: 0, x2: 1, y2: 1,
-                stop: 0 #22262e,
-                stop: 0.55 #1e2128,
-                stop: 1 #1b1e24
+                stop: 0 #242a32,
+                stop: 0.42 #1f242c,
+                stop: 1 #1b2027
             );
-            border: 1px solid #333842;
-            border-radius: 22px;
+            border: 1px solid #343b46;
+            border-radius: 26px;
+        }
+        QFrame#heroLogoShell {
+            background: #f7f9fc;
+            border: 1px solid #3c4450;
+            border-radius: 28px;
+        }
+        QFrame[surface="heroSummary"] {
+            background: rgba(32, 37, 45, 0.92);
+            border: 1px solid #323a46;
+            border-radius: 20px;
+        }
+        QFrame[surface="heroActions"] {
+            background: rgba(31, 36, 44, 0.9);
+            border: 1px solid #323a46;
+            border-radius: 20px;
+        }
+        QFrame[surface="heroUtility"] {
+            background: rgba(30, 36, 44, 0.9);
+            border: 1px solid #353e4b;
+            border-radius: 18px;
         }
         QFrame[surface="card"] {
             background: #22262e;
@@ -1458,9 +1542,24 @@ class MainWindow(QMainWindow):
         }
         QLabel#heroTitle {
             background: transparent;
-            color: #e8ecf2;
-            font-size: 24px;
-            font-weight: 700;
+            color: #eef2f8;
+            font-size: 28px;
+            font-weight: 800;
+        }
+        QLabel#heroKicker {
+            background: transparent;
+            color: #89a1bd;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        QLabel#heroSubtitle {
+            background: transparent;
+            color: #90a0b3;
+            font-size: 13px;
+        }
+        QLabel#heroLogo {
+            background: transparent;
+            border: none;
         }
         QLabel#sectionTitle {
             background: transparent;
@@ -1476,9 +1575,9 @@ class MainWindow(QMainWindow):
         }
         QLabel#cardTitle {
             background: transparent;
-            color: #d4dce8;
+            color: #e1e8f1;
             font-size: 16px;
-            font-weight: 700;
+            font-weight: 800;
         }
         QLabel#panelTitle {
             background: transparent;
@@ -1489,7 +1588,7 @@ class MainWindow(QMainWindow):
         QLabel#cardValue {
             background: transparent;
             color: #c8d0dc;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 600;
         }
         QLabel[role="eyebrow"] {
@@ -1503,12 +1602,12 @@ class MainWindow(QMainWindow):
             color: #7a8899;
         }
         QLabel[role="chip"] {
-            background: #272b34;
-            border: 1px solid #3a4050;
-            border-radius: 12px;
-            color: #a0b0c4;
-            font-weight: 600;
-            padding: 6px 10px;
+            background: rgba(46, 53, 64, 0.9);
+            border: 1px solid #404859;
+            border-radius: 13px;
+            color: #b6c4d4;
+            font-weight: 700;
+            padding: 6px 11px;
         }
         QLabel[role="statusChip"] {
             border-radius: 12px;
@@ -1543,11 +1642,11 @@ class MainWindow(QMainWindow):
         QPushButton {
             background: #2a2e38;
             border: 1px solid #3a4050;
-            border-radius: 13px;
+            border-radius: 14px;
             color: #c8d0dc;
             font-size: 12px;
-            font-weight: 600;
-            padding: 8px 14px;
+            font-weight: 700;
+            padding: 9px 16px;
         }
         QPushButton:hover {
             background: #333844;

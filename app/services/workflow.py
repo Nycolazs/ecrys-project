@@ -12,7 +12,7 @@ from app.services.pdf_exporter import PdfExporter
 from app.services.template_analyzer import TemplateAnalyzer
 from app.services.template_repository import TemplateReference, TemplateRepository
 
-LOGGER = logging.getLogger("ecrys_project.workflow")
+LOGGER = logging.getLogger("engelinc_documentos.workflow")
 
 
 class WorkflowService:

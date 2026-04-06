@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec para o Ecry's Project — build macOS standalone (.app bundle)."""
+"""PyInstaller spec para o Engelinc - Documentos — build Windows standalone."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -10,29 +11,43 @@ block_cipher = None
 
 ROOT = Path(SPECPATH)
 PLAYWRIGHT_BROWSER_DIR = ROOT / ".playwright-browsers"
+INCLUDE_WEATHERSPARK = os.environ.get("ENGELINC_BUNDLE_WEATHERSPARK", "0") == "1"
 
-playwright_datas = collect_data_files(
-    "playwright",
-    excludes=["**/.local-browsers/**", "**/ms-playwright/**"],
-)
-playwright_hiddenimports = collect_submodules("playwright")
+if INCLUDE_WEATHERSPARK:
+    playwright_datas = collect_data_files(
+        "playwright",
+        excludes=["**/.local-browsers/**", "**/ms-playwright/**"],
+    )
+    playwright_hiddenimports = collect_submodules("playwright")
+else:
+    playwright_datas = []
+    playwright_hiddenimports = []
 pyside6_datas = collect_data_files("PySide6")
 pyside6_binaries = collect_dynamic_libs("PySide6")
 cairosvg_datas = collect_data_files("cairosvg")
 cairosvg_hiddenimports = collect_submodules("cairosvg")
 pillow_datas = collect_data_files("PIL")
-# macOS: não empacota o Chromium no .app — o codesign do macOS rejeita
-# bundles aninhados. O usuário instala via `playwright install chromium`
-# e o runtime hook aponta para ~/Library/Caches/ms-playwright.
-staged_playwright_browsers: list = []
+staged_playwright_browsers = (
+    [(str(PLAYWRIGHT_BROWSER_DIR), "playwright_browsers")]
+    if INCLUDE_WEATHERSPARK and PLAYWRIGHT_BROWSER_DIR.exists()
+    else []
+)
 
 a = Analysis(
     [str(ROOT / "main.py")],
     pathex=[str(ROOT)],
     binaries=[*pyside6_binaries],
     datas=[
-        # Template padrão (copiado para a pasta do app na 1ª execução)
+        # Template padrão (copiado para a pasta do exe na 1ª execução)
         (str(ROOT / "editado.docx"), "."),
+        (str(ROOT / "assets" / "LEIA-ME-Windows.txt"), "."),
+        (str(ROOT / "logo.png"), "."),
+        (str(ROOT / "assets" / "engelinc-dock.png"), "assets"),
+        (str(ROOT / "assets" / "engelinc-dock.ico"), "assets"),
+        (str(ROOT / "assets" / "engelinc-rounded.png"), "assets"),
+        (str(ROOT / "assets" / "engelinc-rounded.ico"), "assets"),
+        (str(ROOT / "assets" / "engelinc-logo.png"), "assets"),
+        (str(ROOT / "assets" / "engelinc-logo.ico"), "assets"),
         # Código da app (para hot-reload de config em dev; no frozen é ignorado)
         (str(ROOT / "app"), "app"),
         *playwright_datas,
@@ -63,13 +78,19 @@ a = Analysis(
         "PIL.Image",
         "PIL.PngImagePlugin",
         "PIL.JpegImagePlugin",
-        "numpy",
-        "numpy.lib.format",
         # Playwright
-        "playwright",
-        "playwright.sync_api",
         # cairosvg (opcional — SVG upload)
         "cairosvg",
+        *(
+            [
+                "numpy",
+                "numpy.lib.format",
+                "playwright",
+                "playwright.sync_api",
+            ]
+            if INCLUDE_WEATHERSPARK
+            else []
+        ),
         *playwright_hiddenimports,
         *cairosvg_hiddenimports,
     ],
@@ -97,13 +118,13 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="EcrysProject",
+    name="EngelincDocumentos",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=False,          # UPX não disponível por padrão no macOS
-    console=False,
-    icon=None,          # substitua por "assets/icon.icns" se tiver ícone
+    upx=True,
+    console=False,      # sem janela de console
+    icon=str(ROOT / "assets" / "engelinc-dock.ico"),
 )
 
 coll = COLLECT(
@@ -112,21 +133,7 @@ coll = COLLECT(
     a.zipfiles,
     a.datas,
     strip=False,
-    upx=False,
+    upx=True,
     upx_exclude=[],
-    name="EcrysProject",
-)
-
-app = BUNDLE(
-    coll,
-    name="EcrysProject.app",
-    icon=None,          # substitua por "assets/icon.icns" se tiver ícone
-    bundle_identifier="com.ecrys.project",
-    info_plist={
-        "CFBundleDisplayName": "Ecry's Project",
-        "CFBundleShortVersionString": "1.0.0",
-        "CFBundleVersion": "1.0.0",
-        "NSHighResolutionCapable": True,
-        "NSRequiresAquaSystemAppearance": False,  # suporta dark mode
-    },
+    name="EngelincDocumentos",
 )

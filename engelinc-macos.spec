@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec para o Ecry's Project — build Windows standalone."""
+"""PyInstaller spec para o Engelinc - Documentos — build macOS standalone (.app bundle)."""
 
 import sys
 from pathlib import Path
@@ -21,20 +21,25 @@ pyside6_binaries = collect_dynamic_libs("PySide6")
 cairosvg_datas = collect_data_files("cairosvg")
 cairosvg_hiddenimports = collect_submodules("cairosvg")
 pillow_datas = collect_data_files("PIL")
-staged_playwright_browsers = (
-    [(str(PLAYWRIGHT_BROWSER_DIR), "playwright_browsers")]
-    if PLAYWRIGHT_BROWSER_DIR.exists()
-    else []
-)
+# macOS: não empacota o Chromium no .app — o codesign do macOS rejeita
+# bundles aninhados. O usuário instala via `playwright install chromium`
+# e o runtime hook aponta para ~/Library/Caches/ms-playwright.
+staged_playwright_browsers: list = []
 
 a = Analysis(
     [str(ROOT / "main.py")],
     pathex=[str(ROOT)],
     binaries=[*pyside6_binaries],
     datas=[
-        # Template padrão (copiado para a pasta do exe na 1ª execução)
+        # Template padrão (copiado para a pasta do app na 1ª execução)
         (str(ROOT / "editado.docx"), "."),
-        (str(ROOT / "assets" / "LEIA-ME-Windows.txt"), "."),
+        (str(ROOT / "logo.png"), "."),
+        (str(ROOT / "assets" / "engelinc-dock.png"), "assets"),
+        (str(ROOT / "assets" / "engelinc-dock.ico"), "assets"),
+        (str(ROOT / "assets" / "engelinc-rounded.png"), "assets"),
+        (str(ROOT / "assets" / "engelinc-rounded.ico"), "assets"),
+        (str(ROOT / "assets" / "engelinc-logo.png"), "assets"),
+        (str(ROOT / "assets" / "engelinc-logo.ico"), "assets"),
         # Código da app (para hot-reload de config em dev; no frozen é ignorado)
         (str(ROOT / "app"), "app"),
         *playwright_datas,
@@ -99,13 +104,13 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="EcrysProject",
+    name="EngelincDocumentos",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
-    console=False,      # sem janela de console
-    icon=None,          # substitua por "assets/icon.ico" se tiver ícone
+    upx=False,          # UPX não disponível por padrão no macOS
+    console=False,
+    icon=str(ROOT / "assets" / "engelinc-dock.icns"),
 )
 
 coll = COLLECT(
@@ -114,7 +119,23 @@ coll = COLLECT(
     a.zipfiles,
     a.datas,
     strip=False,
-    upx=True,
+    upx=False,
     upx_exclude=[],
-    name="EcrysProject",
+    name="EngelincDocumentos",
+)
+
+app = BUNDLE(
+    coll,
+    name="Engelinc - Documentos.app",
+    icon=str(ROOT / "assets" / "engelinc-dock.icns"),
+    bundle_identifier="com.engelinc.documentos",
+    info_plist={
+        "CFBundleName": "Engelinc - Documentos",
+        "CFBundleDisplayName": "Engelinc - Documentos",
+        "CFBundleExecutable": "EngelincDocumentos",
+        "CFBundleShortVersionString": "1.0.0",
+        "CFBundleVersion": "1.0.0",
+        "NSHighResolutionCapable": True,
+        "NSRequiresAquaSystemAppearance": False,  # suporta dark mode
+    },
 )

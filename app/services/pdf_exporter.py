@@ -6,16 +6,22 @@ import shutil
 import subprocess
 from pathlib import Path
 
-LOGGER = logging.getLogger("ecrys_project.pdf_exporter")
+LOGGER = logging.getLogger("engelinc_documentos.pdf_exporter")
 
 
 class PdfExporter:
     def available_backend(self) -> str | None:
+        if self._disabled_by_build():
+            return None
+
         libreoffice = self._find_libreoffice_binary()
         if libreoffice:
             return "LibreOffice"
 
-        allow_word_backend = os.environ.get("ECRYS_ALLOW_WORD_PDF", "0") == "1"
+        allow_word_backend = (
+            os.environ.get("ENGELINC_ALLOW_WORD_PDF", os.environ.get("ECRYS_ALLOW_WORD_PDF", "0"))
+            == "1"
+        )
         if allow_word_backend:
             return "Word"
 
@@ -25,6 +31,11 @@ class PdfExporter:
         return self.available_backend() is not None
 
     def unavailable_message(self) -> str:
+        if self._disabled_by_build():
+            return (
+                "Esta build foi otimizada para gerar DOCX sem dependências externas. "
+                "A exportação e a prévia em PDF ficam desativadas para manter o instalador mais leve."
+            )
         return (
             "Conversão local para PDF indisponível. O aplicativo continua gerando DOCX, "
             "mas a prévia em PDF, a contagem real de páginas e a atualização automática "
@@ -32,6 +43,11 @@ class PdfExporter:
         )
 
     def export(self, docx_path: Path, output_pdf_path: Path) -> tuple[bool, str | None]:
+        if self._disabled_by_build():
+            return (
+                False,
+                self.unavailable_message(),
+            )
         output_pdf_path.parent.mkdir(parents=True, exist_ok=True)
 
         libreoffice = self._find_libreoffice_binary()
@@ -57,7 +73,10 @@ class PdfExporter:
                     raise
                 LOGGER.info("LibreOffice PDF export unavailable: %s", exc)
 
-        allow_word_backend = os.environ.get("ECRYS_ALLOW_WORD_PDF", "0") == "1"
+        allow_word_backend = (
+            os.environ.get("ENGELINC_ALLOW_WORD_PDF", os.environ.get("ECRYS_ALLOW_WORD_PDF", "0"))
+            == "1"
+        )
         if allow_word_backend:
             try:
                 from docx2pdf import convert  # type: ignore
@@ -74,6 +93,10 @@ class PdfExporter:
             False,
             self.unavailable_message(),
         )
+
+    @staticmethod
+    def _disabled_by_build() -> bool:
+        return os.environ.get("ENGELINC_DISABLE_PDF_EXPORT", "0") == "1"
 
     def _find_libreoffice_binary(self) -> str | None:
         candidates = [

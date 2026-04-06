@@ -1,4 +1,4 @@
-# Ecry's Project
+# Engelinc - Documentos
 
 Offline desktop software to generate high-fidelity DOCX documents from a single master template at project root: `editado.docx`.
 
@@ -21,7 +21,7 @@ Offline desktop software to generate high-fidelity DOCX documents from a single 
 ## Project structure
 
 ```text
-Ecrys project/
+Engelinc Documentos/
 ├── editado.docx
 ├── main.py
 ├── requirements.txt
@@ -55,9 +55,10 @@ Ecrys project/
 │   ├── test_field_extraction_mapping.py
 │   ├── test_doc_generation.py
 │   └── test_logo_replacement.py
+├── engelinc.spec
+├── engelinc-macos.spec
 ├── assets/
 └── build/
-    └── ecrys_project.spec
 ```
 
 ---
@@ -119,8 +120,8 @@ pip install cairosvg
 
 Use timestamped names:
 
-- `ecrys_project_YYYYMMDD_HHMMSS.docx`
-- `ecrys_project_YYYYMMDD_HHMMSS.pdf`
+- `engelinc_documentos_YYYYMMDD_HHMMSS.docx`
+- `engelinc_documentos_YYYYMMDD_HHMMSS.pdf`
 
 The UI already follows this naming style.
 
@@ -171,13 +172,13 @@ The Windows ZIP is standalone:
 
 ```bash
 pip install pyinstaller pyinstaller-hooks-contrib
-pyinstaller --clean --noconfirm ecrys.spec
+pyinstaller --clean --noconfirm engelinc.spec
 ```
 
 ### macOS / Linux
 
 ```bash
-pyinstaller --clean --noconfirm --windowed --name ecrys-project --add-data "editado.docx:." main.py
+pyinstaller --clean --noconfirm --windowed --name engelinc-documentos --add-data "editado.docx:." main.py
 ```
 
 The bundled app expects `editado.docx` in app runtime root (included by spec/add-data).
