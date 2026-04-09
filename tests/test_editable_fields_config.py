@@ -231,4 +231,4 @@ def test_measurement_group_contains_general_and_soil_blocks() -> None:
     assert "Características gerais" in field_titles
     assert "Características do solo" in field_titles
     assert "Horário da medição" in field_titles
-    assert "Imagem de apoio" in field_titles
+    assert "Imagem do tempo" in field_titles

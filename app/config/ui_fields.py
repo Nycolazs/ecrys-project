@@ -704,7 +704,7 @@ EDITABLE_ITEMS: list[EditableItem] = [
             ),
             group_heading(
                 "Características do solo",
-                description="Informações do terreno e imagem de apoio desta medição.",
+                description="Informações do terreno e Imagem do tempo desta medição.",
             ),
             group_text_field(
                 "soil_graded",
@@ -758,7 +758,7 @@ EDITABLE_ITEMS: list[EditableItem] = [
             ),
             group_image_field(
                 "support_image",
-                "Imagem de apoio",
+                "Imagem do tempo",
                 description="Gráfico climático desta medição.",
                 action="chart",
                 pick_button_text="Enviar imagem",
